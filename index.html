@@ -867,14 +867,14 @@ let banRef=null;
 
 
 /* ================= 🛡️ KEAMANAN: filter nama, identitas device/IP, ban berlapis ================= */
-const NAME_OK=['nexo_offi01','developer','fais_aja023','fais_aja922']; /* nama staf yang dikecualikan dari filter */
+const NAME_OK=['nexo_offi01','taherjs','her','admin_2','developer','fais_aja023','fais_aja922']; /* nama staf yang dikecualikan dari filter */
 const NAME_RSV=['admin','nexo','developer','devloper','moderator','yatim','piatu'];
-const NAME_BAD=['kontol','kntl','memek','ngentot','ngentod','jancok','jancuk','bangsat','bajingan','anjing','anjg','pepek','titit','tolol','goblok','idiot','bodoh','lonte','pelacur','jablay','sundal','keparat','kampret','brengsek','pukimak','cukimai','u3x0','tahe','y4t1m','udin','haer','ibu','fuck','shit','bitch','asshole','nigga','nigger'];
+const NAME_BAD=['kontol','kntl','memek','ngentot','ngentod','jancok','jancuk','bangsat','bajingan','anjing','anjg','pepek','titit','tolol','goblok','idiot','bodoh','lonte','pelacur','jablay','sundal','keparat','kampret','brengsek','pukimak','cukimai','fuck','shit','bitch','asshole','nigga','nigger'];
 function badName(n){
   const l=String(n||'').toLowerCase();if(!l||NAME_OK.includes(l))return '';
   const sq=w=>w.replace(/(.)\1+/g,'$1'),c=sq(l.replace(/[0@]/g,'o').replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/[_\-.\s]/g,''));
   if(NAME_RSV.some(w=>c.includes(sq(w))))return '⚠️ Nama "'+n+'" tidak boleh dipakai: mengandung kata yang dilindungi (admin, NEXO, developer, dll). Pilih nama lain.';
-  if(NAME_BAD.some(w=>c.includes(sq(w))))return '⚠️ Nama "'+n+'" melanggar aturan.';
+  if(NAME_BAD.some(w=>c.includes(sq(w))))return '⚠️ Nama "'+n+'" melanggar aturan NEXORIA karena mengandung kata kasar/hinaan. Pilih nama yang sopan.';
   return '';
 }
 function nameGuard(){const w=USER&&badName(USER);if(!w)return false;try{localStorage.removeItem(LS_USER);}catch(e){}USER='';showSplash();setTimeout(()=>{const e=$('err');if(e)e.textContent=w;},0);return true;}
@@ -896,7 +896,7 @@ const devInfo=()=>({ua:navigator.userAgent.slice(0,200),pl:navigator.platform||'
 let IPP=null,IDP=null;
 function getIp(){return IPP||(IPP=(async()=>{for(const u of ['https://api.ipify.org?format=json','https://api64.ipify.org?format=json','https://ipwho.is/']){try{const j=await (await withTimeout(fetch(u),4000)).json();if(j&&j.ip&&/^[0-9a-fA-F:.]{3,45}$/.test(j.ip))return j.ip;}catch(e){}}return '';})());}
 function myIds(){return IDP||(IDP=(async()=>{const u=await authReady(),ip=await getIp();return {uid:u?u.uid:'',did:getDid(),fp:getFp(),ip:ip,ik:ip?ipKey(ip):''};})());}
-const BAN_T={akun:'AKUN INI TELAH DIBLOKIR',perangkat:'MAMPUS',jaringan:'TOLOL'};
+const BAN_T={akun:'AKUN INI TELAH DIBLOKIR',perangkat:'PERANGKATMU TELAH DIBLOKIR',jaringan:'JARINGAN / IP-MU TELAH DIBLOKIR'};
 function banPaths(key,id){const p=[];if(key)p.push('bans/'+key);if(id.uid)p.push('banUid/'+id.uid);p.push('banDev/'+id.did);if(id.fp)p.push('banDev/f_'+id.fp);if(id.ik)p.push('banIp/'+id.ik);return p;}
 const banScope=p=>p.indexOf('bans/')===0?'akun':p.indexOf('banIp')===0?'jaringan':'perangkat';
 async function findBan(key){
@@ -1056,7 +1056,7 @@ async function openDevPanel(pre){
    +'<label style="display:block;font-size:12px;margin:10px 0 4px;color:var(--bad)"><input type="checkbox" id="dvBH"> ☠️ BANNED NEXO: layar terkunci tanpa bisa ganti akun (otomatis blokir akun + device + IP)</label><input id="dvBT" class="search dv-in" placeholder="Judul layar (kosong = BANNED)" maxlength="40"><textarea id="dvBM" class="search dv-in" placeholder="Pesan custom di layar banned (kosong = pakai alasan)" maxlength="300" rows="3"></textarea>'
    +'<button class="btn" id="dvGo">🚫 Blokir</button>'
    +'<div class="dv-sec">🔍 Cek pemain</div><input id="dvCu" class="search dv-in" placeholder="Username yang dicek" maxlength="16" autocomplete="off"><button class="btn small" id="dvCg" type="button">Cek lengkap</button><div id="dvCk"></div>'
-   +'<div class="dv-sec">🎥 Video verifikasi umur</div><button class="btn small" id="dvVg" type="button">Muat video terbaru</button><div id="dvVl"></div><video id="dvVp" controls playsinline style="width:100%;margin-top:8px;border-radius:12px;background:#000" hidden></video>'
+   +'<div class="dv-sec">🎥 Video verifikasi umur</div><button class="btn small" id="dvVg" type="button">Muat video terbaru</button><div id="dvVl"></div><video id="dvVp" controls playsinline style="width:100%;margin-top:8px;border-radius:12px;background:#000" hidden></video><div id="dvVf"></div>'
    +'<div class="dv-sec">Blokir aktif</div><div id="dvBans"></div><div id="dvBx"></div>'
    +'<div class="dv-sec">Koin pemain <span id="dvSum" style="color:var(--mute);font-weight:600"></span></div><input id="dvQ" class="search dv-in" placeholder="Cari pemain…"><div id="dvList"></div>'
    +'<div class="av-foot"><button class="btn ghost" id="dvX">Tutup</button></div></div>';
@@ -1064,15 +1064,36 @@ async function openDevPanel(pre){
   const q=x=>m.querySelector(x),bnr=d.ref('nexoria/bans'),br=d.ref('nexoria/board').orderByChild('c').limitToLast(300);let BN={},BD={};
   const stop=()=>{try{bnr.off();br.off();}catch(e){}m.remove();};
   q('#dvX').onclick=stop;
+  const okImg=u=>typeof u==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u),okVid=u=>typeof u==='string'&&/^data:video\/(webm|mp4)[;,]/.test(u);
+  const dlBlob=(u,fn)=>{try{const pr=u.split(','),mm=(pr[0].match(/:(.*?)[;,]/)||[])[1]||'application/octet-stream',bin=atob(pr[1]),ar=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)ar[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([ar],{type:mm})),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}catch(e){status('Gagal mengunduh','err');}};
+  const errTxt=x=>{const c=String((x&&(x.code||x.message))||'tidak dikenal');return /permission/i.test(c)?'Ditolak server (PERMISSION_DENIED). Akunmu belum terdaftar sebagai admin, atau rules belum ter-publish.':'Gagal memuat: '+esc(c);};
   q('#dvVg').onclick=async()=>{const bx=q('#dvVl'),b=q('#dvVg');b.disabled=true;bx.innerHTML='<p style="font-size:13px;color:var(--mute)">Memuat…</p>';
-    try{const sn=await d.ref('nexoria/agevid_meta').limitToLast(60).once('value'),v=sn.val()||{},now=Date.now()+srvOff,old=[];
+    try{await authReady();const sn=await d.ref('nexoria/agevid_meta').limitToLast(60).once('value'),v=sn.val()||{},now=Date.now()+srvOff,old=[];
       const ks=Object.keys(v).filter(k=>{if(now-(+v[k].ts||0)>14*864e5){old.push(k);return false;}return true;}).reverse();
       old.forEach(k=>{const U={};U['nexoria/agevid_meta/'+k]=null;U['nexoria/agevid/'+k]=null;d.ref().update(U).catch(()=>{});});
       const RT={'lolos':'✅ lolos','gerakan-gagal':'⚠️ gerakan gagal','umur-rendah':'⛔ umur rendah','gagal':'❌ gagal','ditutup':'ditutup'};
-      bx.innerHTML=ks.length?ks.map(k=>{const x=v[k];return '<div class="dv-row"><div><b>'+esc(x.n||'?')+'</b><small>'+(RT[x.r]||esc(x.r||''))+(x.a?' · umur ±'+x.a:'')+' · '+new Date(+x.ts).toLocaleString('id-ID')+'</small></div><span><button class="btn ghost small" data-vp="'+esc(k)+'">Putar</button> <button class="btn ghost small" data-vd="'+esc(k)+'">Hapus</button></span></div>';}).join(''):'<p style="color:var(--mute);font-size:13px">Belum ada video.</p>';
-      bx.querySelectorAll('[data-vp]').forEach(e=>e.onclick=async()=>{e.disabled=true;try{const r=await d.ref('nexoria/agevid/'+e.dataset.vp+'/d').once('value'),u=r.val(),p=q('#dvVp');if(u){p.src=u;p.hidden=false;p.play().catch(()=>{});}else status('Video tidak ditemukan','err');}catch(x){status('Gagal memuat video','err');}e.disabled=false;});
-      bx.querySelectorAll('[data-vd]').forEach(e=>e.onclick=()=>{const U={};U['nexoria/agevid_meta/'+e.dataset.vd]=null;U['nexoria/agevid/'+e.dataset.vd]=null;d.ref().update(U).then(()=>{e.closest('.dv-row').remove();status('Video dihapus','ok');}).catch(()=>status('Gagal menghapus','err'));});
-    }catch(x){bx.innerHTML='<p style="color:var(--bad);font-size:13px">Ditolak server. Pastikan rules untuk agevid sudah dipublish.</p>';}
+      bx.innerHTML='';
+      if(!ks.length)bx.innerHTML='<p style="color:var(--mute);font-size:13px">Belum ada video.</p>';
+      ks.forEach(k=>{const x=v[k]||{},row=document.createElement('div');row.className='dv-row';
+        row.innerHTML='<div style="display:flex;align-items:center;gap:8px"><span class="dvT"></span><div><b>'+esc(x.n||'?')+'</b><small>'+(RT[x.r]||esc(x.r||''))+(+x.a?' · umur ±'+(+x.a):'')+' · '+new Date(+x.ts).toLocaleString('id-ID')+'</small></div></div><span><button class="btn ghost small" data-vp type="button">Lihat</button> <button class="btn ghost small" data-vd type="button">Hapus</button></span>';
+        if(okImg(x.t)){const im=document.createElement('img');im.src=x.t;im.style.cssText='width:36px;height:48px;object-fit:cover;border-radius:6px';row.querySelector('.dvT').appendChild(im);}
+        row.querySelector('[data-vp]').onclick=async function(){const e=this;e.disabled=true;const pl=q('#dvVp'),f=q('#dvVf');f.innerHTML='';pl.hidden=true;try{pl.pause();}catch(z){}
+          try{const r=await d.ref('nexoria/agevid/'+k).once('value'),v2=r.val()||{},ph=v2.p?Object.keys(v2.p).map(i=>v2.p[i]).filter(okImg):[],hv=okVid(v2.d);
+            if(!hv&&!ph.length){status('Data tidak ditemukan','err');}
+            else{
+              if(hv){pl.src=v2.d;pl.hidden=false;pl.play().catch(()=>{});}
+              if(ph.length){const g=document.createElement('div');g.style.cssText='display:flex;gap:6px;margin-top:8px';ph.forEach(u=>{const im=document.createElement('img');im.src=u;im.style.cssText='flex:1;min-width:0;width:33%;border-radius:8px';g.appendChild(im);});f.appendChild(g);}
+              const bar=document.createElement('div');bar.style.cssText='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap';
+              const base='verifikasi_'+String(x.n||'pemain').replace(/[^A-Za-z0-9_]/g,'')+'_'+k,ext=/^data:video\/mp4/.test(v2.d||'')?'mp4':'webm';
+              if(hv){const bv=document.createElement('button');bv.className='btn small';bv.type='button';bv.textContent='⬇️ Unduh video';bv.onclick=()=>dlBlob(v2.d,base+'.'+ext);bar.appendChild(bv);}
+              if(ph.length){const bf=document.createElement('button');bf.className='btn small';bf.type='button';bf.textContent='⬇️ Unduh foto';bf.onclick=()=>ph.forEach((u,i)=>setTimeout(()=>dlBlob(u,base+'_'+(i+1)+'.jpg'),i*400));bar.appendChild(bf);}
+              f.appendChild(bar);
+            }
+          }catch(x2){status('Gagal memuat','err');q('#dvE').innerHTML=errTxt(x2);}
+          e.disabled=false;};
+        row.querySelector('[data-vd]').onclick=()=>{const U={};U['nexoria/agevid_meta/'+k]=null;U['nexoria/agevid/'+k]=null;d.ref().update(U).then(()=>{row.remove();status('Dihapus','ok');}).catch(x2=>{q('#dvE').innerHTML=errTxt(x2);});};
+        bx.appendChild(row);});
+    }catch(x){bx.innerHTML='';q('#dvE').innerHTML=errTxt(x);}
     b.disabled=false;};
   let admTried=false;
   const deny=e=>{if(!m.isConnected)return;
@@ -2267,12 +2288,12 @@ function openAge(){
   closeMdl();ageOriLock();
   const m=document.createElement('div');m.className='mdl';m.id='ageM';
   m.innerHTML='<div class="mdl-card"><h3>🪪 Verifikasi Umur</h3>'
-    +'<div id="agCs"><p style="font-size:13.5px;line-height:1.6;margin:0 0 10px">Mohon Baca dan ikuti aturan / arahan</p><p class="hint" style="margin:0 0 12px">Dengan menekan “Setuju & Mulai”, kamu menyetujui hal tersebut. Pemain di bawah 12-17 tahun sebaiknya didampingi orang tua/wali.</p>'
+    +'<div id="agCs"><p style="font-size:13.5px;line-height:1.6;margin:0 0 10px">Untuk mencegah kecurangan (foto atau video palsu), <b>video dan foto singkat</b> saat verifikasi dikirim ke server NEXORIA dan <b>hanya bisa dilihat admin</b>. Video dihapus otomatis setelah 14 hari dan tidak dibagikan ke pemain lain.</p><p class="hint" style="margin:0 0 12px">Dengan menekan “Setuju & Mulai”, kamu menyetujui hal tersebut. Pemain di bawah 17 tahun sebaiknya didampingi orang tua/wali.</p>'
     +'<div class="av-foot"><button class="btn ghost" id="agCx" type="button">Batal</button><button class="btn" id="agGo" type="button">Setuju & Mulai</button></div></div>'
     +'<div class="ag-wrap" id="agWrap" style="display:none"><div class="ag-l">'
     +'<div class="ag-cam"><video id="agV" playsinline muted autoplay></video><div class="ag-ov" id="agOv"></div></div>'
     +'<div class="ag-meta" id="agMeta"></div></div><div class="ag-r"><div class="ag-msg" id="agMsg">Menyiapkan…</div><div class="dots" id="agDots"><i></i><i></i><i></i></div>'
-    +'<p class="hint" style="text-align:center;margin-top:10px">Hadap depan kamera, lalu buka mulut.</p>'
+    +'<p class="hint" style="text-align:center;margin-top:10px">Hadap depan kamera, lalu buka mulut lebar saat aba-aba muncul. Video dan foto singkat dikirim ke admin untuk cegah kecurangan dan dihapus otomatis setelah 14 hari.</p>'
     +'<div class="av-foot"><button class="btn ghost" id="agX" type="button">Tutup</button><button class="btn" id="agRe" type="button" hidden>Coba lagi</button></div></div></div></div>';
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(m);
   m.querySelector('#agX').onclick=()=>closeMdl();m.querySelector('#agCx').onclick=()=>closeMdl();
@@ -2281,15 +2302,27 @@ function openAge(){
 }
 async function runAge(m){
   const q=s=>m.querySelector(s),vid=q('#agV'),ov=q('#agOv'),msg=q('#agMsg'),meta=q('#agMeta'),re=q('#agRe'),dots=q('#agDots');
-  let stream=null,alive=true,fin=false,TO=0,rec=null,chunks=[],saved=false,out='ditutup',ageV=0;
-  const startRec=()=>{try{if(rec||!window.MediaRecorder||!stream)return;const mt=['video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:250000}:{videoBitsPerSecond:250000});rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};rec.start(1000);}catch(e){rec=null;}};
-  const saveRec=()=>{if(!rec||saved)return;saved=true;const r=rec,res=out,ag=ageV,u=USER;rec=null;
-    r.onstop=async()=>{try{const bl=new Blob(chunks,{type:r.mimeType||'video/webm'});if(bl.size<2000||bl.size>1300000)return;
-      const url=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>ok('');f.readAsDataURL(bl);});if(!url)return;
-      const d=getDB();if(!d)return;await authReady();const id=d.ref('nexoria/agevid_meta').push().key,U={};
-      U['nexoria/agevid_meta/'+id]={n:u,ts:firebase.database.ServerValue.TIMESTAMP,r:res,a:Math.round(ag||0)};U['nexoria/agevid/'+id]={d:url};
-      await d.ref().update(U);}catch(e){}};
-    try{if(r.state!=='inactive')r.stop();}catch(e){}};
+  let stream=null,alive=true,fin=false,TO=0,rec=null,chunks=[],saved=false,out='ditutup',ageV=0,snaps=[],thumb='';
+  const snap=()=>{try{if(snaps.length>=3||!vid.videoWidth)return;
+    const mk=(W,H,q)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),vw=vid.videoWidth,vh=vid.videoHeight,tr=W/H;let sx=0,sy=0,sw=vw,sh=vh;if(vw/vh>tr){sw=vh*tr;sx=(vw-sw)/2;}else{sh=vw/tr;sy=(vh-sh)/2;}x.drawImage(vid,sx,sy,sw,sh,0,0,W,H);return c.toDataURL('image/jpeg',q);};
+    snaps.push(mk(240,320,.6));if(!thumb)thumb=mk(72,96,.5);}catch(e){}};
+  const startRec=()=>{snap();try{if(rec||!window.MediaRecorder||!stream)return;const mt=['video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:250000}:{videoBitsPerSecond:250000});rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};rec.start(1000);}catch(e){rec=null;}};
+  /* simpan video + 3 foto ke server (hanya admin yang bisa melihat). Foto = cadangan bila video gagal/terlalu besar/tidak didukung */
+  const saveRec=()=>{if(saved||(!rec&&!snaps.length))return;saved=true;const r=rec,res=out,ag=ageV,u=USER,sn=snaps.slice(),th=thumb;rec=null;
+    const go=async bl=>{try{let url='';
+      if(bl&&bl.size>=2000&&bl.size<=1300000)url=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>ok('');f.readAsDataURL(bl);});
+      if(!url&&!sn.length)return;
+      const d=getDB();if(!d)return;await authReady();
+      const id=d.ref('nexoria/agevid_meta').push().key,mt={n:u,ts:firebase.database.ServerValue.TIMESTAMP,r:res,a:Math.round(ag||0)};if(th)mt.t=th;
+      const vd={};if(url)vd.d=url;if(sn.length)vd.p=sn;
+      const U={};U['nexoria/agevid_meta/'+id]=mt;U['nexoria/agevid/'+id]=vd;
+      try{await d.ref().update(U);}
+      catch(e1){try{await d.ref('nexoria/agevid/'+id).set(vd);await d.ref('nexoria/agevid_meta/'+id).set(mt);}
+        catch(e2){setTimeout(()=>{d.ref().update(U).catch(()=>{});},5000);}}
+    }catch(e){}};
+    if(r){r.onstop=()=>go(new Blob(chunks,{type:r.mimeType||'video/webm'}));
+      try{if(r.state!=='inactive')r.stop();else go(new Blob(chunks,{type:r.mimeType||'video/webm'}));}catch(e){go(null);}}
+    else go(null);};
   const stop=()=>{saveRec();alive=false;clearTimeout(TO);try{vid.pause();}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;};
   const say=(t,k)=>{msg.textContent=t;msg.style.color=k==='ok'?'var(--ok)':k==='bad'?'var(--bad)':'';ov.className='ag-ov'+(k==='ok'?' good':k==='bad'?' bad':'');};
   const dot=n=>{[...dots.children].forEach((x,i)=>x.classList.toggle('on',i<n));};
@@ -2308,7 +2341,7 @@ async function runAge(m){
   if(!m.isConnected){stop();return;}
   const W=320,H=240,cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const cx=cv.getContext('2d',{willReadFrequently:true}),opt=new fa.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.5});
-    const LAB={blink:'',turn:'Tolehkan kepala ke samping, lalu kembali menghadap depan',smile:'Tersenyum lebar ',mouth:'Buka Mulutmu'};
+    const LAB={blink:'',turn:'Tolehkan kepala ke samping, lalu kembali menghadap depan ↔️',smile:'Tersenyum lebar 😁',mouth:'BUKA MULUTMU LEBAR SEKARANG! 😮'};
   let stage=0,good=0,earBase=0,earN=0,ci=0,cT=0,cf={},ages=[],errN=0;const T0=Date.now();
   const spoof=t=>{try{localStorage.setItem(AGE_FK(),String(Date.now()));}catch(x){}fail(t+' Tunggu 2 menit sebelum mencoba lagi.',true,'gerakan-gagal');};
   const pass=async()=>{
@@ -2346,29 +2379,29 @@ async function runAge(m){
       if(Math.abs(cxn-.5)>.2||Math.abs(cyn-.5)>.22){good=0;say('Posisikan wajah di tengah lingkaran.');return;}
       const e=(earOf(p,36)+earOf(p,42))/2,yaw=(p[30].x-p[0].x)/((p[16].x-p[0].x)||1),mo=(p[66].y-p[62].y)/(b.height||1),hp=(f.expressions&&f.expressions.happy)||0;
       if(stage===0){
-        say('Wajah terdeteksi, ⏳ tahan sebentar…','ok');good++;
+        say('Wajah terdeteksi ✓ tahan sebentar…','ok');good++;
         if(good>=6&&mo<.05){stage=1;ci=0;cT=Date.now();cf={ph:0,t:Date.now(),dl:1500+Math.random()*2200};dot(1);startRec();}
         return;
       }
       if(stage===1){
         /* anti foto/video rekaman: aba-aba muncul di waktu acak; mulut harus tertutup saat aba-aba, lalu terbuka SESUDAH aba-aba, lalu menutup lagi */
         const now=Date.now();ov.className='ag-ov good';
-        if(now-cT>30000){spoof('Verifikasi gagal: gerakan tidak sesuai arahan.');return;}
+        if(now-cT>30000){spoof('Verifikasi gagal: gerakan tidak sesuai aba-aba.');return;}
         if(cf.ph===0){
           say('Hadap depan, tutup mulut, dan tunggu aba-aba…');
           if(mo>.06){cf.t=now;cf.dl=1500+Math.random()*2200;say('Tutup mulutmu dulu, lalu tunggu aba-aba…');return;}
-          if(now-cf.t>cf.dl){cf.ph=1;cf.p=now;cf.mo=0;}
+          if(now-cf.t>cf.dl){cf.ph=1;cf.p=now;cf.mo=0;snap();}
           return;
         }
         if(cf.ph===1){
           say(LAB.mouth);
           if(now-cf.p<200){if(mo>.06){cf.ph=0;cf.t=now;cf.dl=1500+Math.random()*2200;}return;}
-          if(mo>.1){cf.mo++;if(cf.mo>=2){cf.ph=2;cf.q=now;dot(2);}}
+          if(mo>.1){cf.mo++;if(cf.mo>=2){cf.ph=2;cf.q=now;dot(2);snap();}}
           else if(now-cf.p>5000)spoof('Mulut tidak terbuka saat aba-aba. Coba lagi dengan wajah terang dan jelas.');
           return;
         }
         if(cf.ph===2){
-          say('Bagus! Sekarang tutup mulutmu');
+          say('Bagus! Sekarang tutup mulutmu 🙂');
           if(mo<.05){stage=2;}
           else if(now-cf.q>5000)spoof('Mulut tidak ditutup kembali. Coba lagi.');
           return;
