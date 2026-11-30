@@ -2246,25 +2246,12 @@ function loadFace(){
   return FAPI;
 }
 const earOf=(p,a)=>{const d=(i,j)=>Math.hypot(p[a+i].x-p[a+j].x,p[a+i].y-p[a+j].y);return (d(1,5)+d(2,4))/(2*d(0,3)+1e-6);};
-/* layar dikunci potret sementara selama verifikasi (game lanskap tidak menutupi kamera), lalu dikembalikan */
-const AGE_ORI={prev:null};
-function ageOriLock(){
-  try{const o=screen.orientation;if(!o||!o.lock)return;
-    if(!AGE_ORI.prev)AGE_ORI.prev=o.type||'';
-    if(/portrait/.test(o.type||''))return;
-    o.lock('portrait-primary').catch(()=>{o.lock('portrait').catch(()=>{});});}catch(e){}
-}
-function ageOriRestore(){
-  try{if(document.getElementById('ageM'))return;const o=screen.orientation,pv=AGE_ORI.prev;AGE_ORI.prev=null;if(!o||!o.unlock)return;
-    if(pv&&/landscape/.test(pv)&&o.lock){o.lock(pv).then(()=>setTimeout(()=>{try{o.unlock();}catch(e){}},400)).catch(()=>{try{o.unlock();}catch(e){}});}
-    else o.unlock();}catch(e){}
-}
 function openAge(){
   if(!USER)return;
   if(AGE.ok){status('Usia sudah terverifikasi','ok');return;}
   let ft=0;try{ft=+localStorage.getItem(AGE_FK())||0;}catch(e){}
   if(ft&&Date.now()-ft<AGE_COOL){const left=Math.ceil((AGE_COOL-(Date.now()-ft))/1000);status('Coba lagi dalam '+(left>60?Math.ceil(left/60)+' menit':left+' detik'),'err');return;}
-  closeMdl();ageOriLock();
+  closeMdl();
   const m=document.createElement('div');m.className='mdl';m.id='ageM';
   m.innerHTML='<div class="mdl-card"><h3>Verifikasi Usia</h3>'
     +'<div id="agCs"><p style="font-size:13.5px;line-height:1.6;margin:0 0 8px">Sistem memperkirakan usia dari wajah langsung di perangkatmu. Gambar tidak direkam, tidak dikirim, dan tidak disimpan.</p><p class="hint" style="margin:0 0 14px">Pastikan wajah terlihat jelas dan pencahayaan cukup.</p>'
@@ -2278,7 +2265,6 @@ function openAge(){
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(m);
   m.querySelector('#agX').onclick=()=>closeMdl();m.querySelector('#agCx').onclick=()=>closeMdl();
   m.querySelector('#agGo').onclick=()=>{m.querySelector('#agCs').remove();m.querySelector('#agWrap').style.display='';runAge(m);};
-  const ow=setInterval(()=>{if(!m.isConnected){clearInterval(ow);ageOriRestore();}},300);
 }
 async function runAge(m,file){
   const q=s=>m.querySelector(s),vid=q('#agV'),ov=q('#agOv'),msg=q('#agMsg'),meta=q('#agMeta'),re=q('#agRe'),dots=q('#agDots');
@@ -2296,7 +2282,7 @@ async function runAge(m,file){
   if(!FM){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('Kamera langsung tidak tersedia di perangkat atau halaman ini. Gunakan kamera bawaan perangkat.');dx('mediaDevices tidak tersedia');fb();return;}
     say('Meminta izin kamera…');
-    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});}
     catch(e1){
       const c1=(e1&&e1.name)||'';
       if(c1==='OverconstrainedError'||c1==='NotFoundError'||c1==='ConstraintNotSatisfiedError'){
