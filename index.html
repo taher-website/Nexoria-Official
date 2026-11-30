@@ -2331,7 +2331,23 @@ async function runAge(m){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('Kamera tidak tersedia. Buka lewat HTTPS dengan browser terbaru.',true);return;}
   say('Meminta izin kamera…');
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});}
-  catch(e){fail('Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser, lalu coba lagi.');return;}
+  catch(e1){
+    const c1=(e1&&e1.name)||'';
+    /* kamera depan tidak ada / constraint tidak cocok: coba kamera apa saja */
+    if(c1==='OverconstrainedError'||c1==='NotFoundError'||c1==='ConstraintNotSatisfiedError'){
+      try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch(e2){e1=e2;}
+    }
+    if(!stream){
+      const c=(e1&&e1.name)||'Error',MSG={
+        NotAllowedError:'Izin kamera ditolak. Di aplikasi: Pengaturan HP → Aplikasi → NEXORIA → Izin → Kamera → Izinkan, lalu tutup aplikasi sepenuhnya dan buka lagi. Di browser: ketuk ikon gembok → Kamera → Izinkan.',
+        PermissionDeniedError:'Izin kamera ditolak. Aktifkan izin kamera lalu buka ulang aplikasi.',
+        NotFoundError:'Kamera tidak ditemukan di perangkat ini.',
+        NotReadableError:'Kamera sedang dipakai aplikasi lain. Tutup aplikasi kamera atau panggilan video, lalu coba lagi.',
+        AbortError:'Kamera gagal dimulai. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.',
+        SecurityError:'Kamera diblokir karena halaman tidak aman. Buka lewat HTTPS.'};
+      fail((MSG[c]||'Kamera tidak bisa dibuka.')+' (kode: '+c+')');return;
+    }
+  }
   if(!m.isConnected){stop();return;}
   const lab=((stream.getVideoTracks()[0]||{}).label)||'';
   if(/obs|virtual|manycam|snap camera|xsplit|splitcam|droidcam|iriun|epoccam|vcam/i.test(lab)){fail('Kamera virtual terdeteksi. Gunakan kamera asli perangkatmu.');return;}
@@ -2431,7 +2447,7 @@ window.nxStudioGate=async function(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('Perangkat/halaman ini tidak mendukung kamera (butuh HTTPS)','err');return false;}
   try{const p=navigator.permissions&&navigator.permissions.query?await navigator.permissions.query({name:'camera'}):null;if(p&&p.state==='granted')return true;}catch(e){}
   try{const s=await navigator.mediaDevices.getUserMedia({video:true,audio:false});s.getTracks().forEach(t=>t.stop());return true;}
-  catch(e){status('Izin kamera diperlukan untuk Studio Game. Aktifkan di pengaturan browser lalu coba lagi.','err');return false;}
+  catch(e){status('Izin kamera diperlukan untuk Studio Game ('+((e&&e.name)||'error')+'). Aktifkan izin kamera lalu buka ulang aplikasi.','err');return false;}
 };
 
 /* ================= 🛡️ BATAS BUAT AKUN: 1× per 24 jam per perangkat (IP bersama maks 3) ================= */
