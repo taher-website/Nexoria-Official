@@ -264,6 +264,19 @@ div.chip{cursor:default}
 .acts-l .lk.on{color:#ff4d6a;border-color:#ff4d6a66}.acts-l .lk.on svg{fill:currentColor}
 .acts-l .pop svg{animation:pop .3s}
 @keyframes pop{40%{transform:scale(1.35)}}
+.card{container-type:inline-size}
+.acts{gap:4px;padding:0 6px 14px 10px}
+.acts .play{margin-right:-2px}
+.acts-l{margin-left:-4px}
+@container (max-width:270px){
+  .acts{padding:0 4px 12px 8px;gap:2px}
+  .acts-l{gap:4px;margin-left:-5px}
+  .acts-l button{padding:0 5px;gap:3px;height:34px;font-size:11.5px}
+  .acts-l svg{width:14px;height:14px}
+  .acts .devdel{width:30px;height:34px}
+  .acts .play{width:88px;height:34px}
+}
+@container (max-width:235px){.acts .play{width:80px;height:31px}}
 
 .mdl.cm{align-items:flex-end;padding:0}
 .cm .mdl-card{width:min(100vw,520px);height:min(78vh,600px);display:flex;flex-direction:column;border-radius:20px 20px 0 0;overflow:hidden}
@@ -1024,7 +1037,7 @@ async function openWarnPanel(){
   const admChk=async er=>{const au=await authReady();let ok=false;try{ok=(await d.ref('nexoria/admins/'+au.uid).once('value')).val()===true;}catch(e){}
     if(ok){if(er)msg('Gagal mengirim ('+(er.code||er.message||'error')+'). Admin sudah terdaftar, jadi pastikan rules yang dipublish adalah file terbaru lengkap (ada bagian "warns").');return;}
     q('#wnE').style.color='';q('#wnE').innerHTML='Akunmu belum terdaftar sebagai admin di perangkat ini, jadi server menolak. <button class="btn small" id="wnAdm" type="button" style="margin-top:8px">Daftarkan saya sebagai admin</button><div id="wnAdmE" style="margin-top:6px;font-size:12px"></div>';
-    q('#wnAdm').onclick=async()=>{const b=q('#wnAdm');b.disabled=true;try{await d.ref('nexoria/admins/'+au.uid).set(true);msg('✅ Terdaftar sebagai admin. Coba kirim lagi.',1);}catch(x){b.disabled=false;q('#wnAdmE').textContent='Ditolak server (sudah ada admin dengan UID lain). Cara manual: di Firebase tambahkan nexoria/admins/'+au.uid+' = true.';}};};
+    q('#wnAdm').onclick=async()=>{const b=q('#wnAdm');b.disabled=true;try{await d.ref('nexoria/admins/'+au.uid).set(true);msg('✅ Terdaftar sebagai admin. Coba kirim lagi.',1);}catch(x){b.disabled=false;q('#wnAdmE').textContent='Ditolak server. Daftarkan lewat alat admin (nexoria-admin.html) memakai kunci admin. UID perangkat ini: '+au.uid;}};};
   admChk();paintSel();
   q('#wnGo').onclick=async()=>{const t=q('#wnT').value.trim();if(!SEL.size){msg('Pilih minimal 1 target.');return;}if(!t){msg('Tulis peringatannya dulu.');return;}
     const b=q('#wnGo');b.disabled=true;
@@ -1079,7 +1092,7 @@ async function openDevPanel(pre){
     q('#dvE').innerHTML='Akunmu belum terdaftar sebagai admin. <button class="btn small" id="dvAdm" type="button" style="margin-top:8px">Daftarkan saya sebagai admin</button><div id="dvAdmE" style="margin-top:6px"></div>';
     q('#dvAdm').onclick=async()=>{const b=q('#dvAdm');b.disabled=true;
       try{await d.ref('nexoria/admins/'+au.uid).set(true);status('Terdaftar sebagai admin','ok');stop();openDevPanel();}
-      catch(x){b.disabled=false;q('#dvAdmE').textContent='Ditolak server. Pastikan rules terbaru sudah dipublish dan admin belum pernah didaftarkan. Cara manual: tambahkan nexoria/admins/'+(au?au.uid:'?')+' = true di Firebase.';}};};
+      catch(x){b.disabled=false;q('#dvAdmE').textContent='Ditolak server. Daftarkan lewat alat admin (nexoria-admin.html) memakai kunci admin, atau tambahkan manual di Firebase. UID perangkat ini: '+(au?au.uid:'?');}};};
   const isB=b=>b&&(+b.until||0)>Date.now()+srvOff,uTxt=b=>(+b.until||0)>=9e12?'permanen':'sampai '+new Date(+b.until).toLocaleString('id-ID');
   const paintBans=()=>{const ks=Object.keys(BN);q('#dvBans').innerHTML=ks.length?ks.map(k=>{const b=BN[k]||{};return '<div class="dv-row"'+(isB(b)?'':' style="opacity:.55"')+'><div><b>'+esc(b.n||k)+'</b><small>'+(isB(b)?uTxt(b):'berakhir')+(b.reason?' · '+esc(b.reason):'')+'</small></div><button class="btn ghost small" data-un="'+esc(k)+'">'+(isB(b)?'Buka blokir':'Hapus')+'</button></div>';}).join(''):'<p style="color:var(--mute);font-size:13px">Tidak ada.</p>';
     q('#dvBans').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>d.ref('nexoria/bans/'+b.dataset.un).remove().then(()=>status('Blokir dibuka','ok')).catch(()=>status('Gagal','err')));};
@@ -2248,18 +2261,18 @@ function loadFace(){
 const earOf=(p,a)=>{const d=(i,j)=>Math.hypot(p[a+i].x-p[a+j].x,p[a+i].y-p[a+j].y);return (d(1,5)+d(2,4))/(2*d(0,3)+1e-6);};
 function openAge(){
   if(!USER)return;
-  if(AGE.ok){status('Usia sudah terverifikasi','ok');return;}
+  if(AGE.ok){status('Umur anda sudah terverifikasi','ok');return;}
   let ft=0;try{ft=+localStorage.getItem(AGE_FK())||0;}catch(e){}
   if(ft&&Date.now()-ft<AGE_COOL){const left=Math.ceil((AGE_COOL-(Date.now()-ft))/1000);status('Coba lagi dalam '+(left>60?Math.ceil(left/60)+' menit':left+' detik'),'err');return;}
   closeMdl();
   const m=document.createElement('div');m.className='mdl';m.id='ageM';
-  m.innerHTML='<div class="mdl-card"><h3>Verifikasi Usia</h3>'
-    +'<div id="agCs"><p style="font-size:13.5px;line-height:1.6;margin:0 0 8px">Sistem memperkirakan usia dari wajah langsung di perangkatmu. Gambar tidak direkam, tidak dikirim, dan tidak disimpan.</p><p class="hint" style="margin:0 0 14px">Pastikan wajah terlihat jelas dan pencahayaan cukup.</p>'
+  m.innerHTML='<div class="mdl-card"><h3>Verifikasi Umur</h3>'
+    +'<div id="agCs"><p style="font-size:13.5px;line-height:1.6;margin:0 0 8px">Untuk memastikan anda bukan robot, kami perlu memverifikasi umur anda. Proses berjalan langsung di perangkat anda. Gambar tidak direkam, tidak dikirim, dan tidak disimpan.</p><p class="hint" style="margin:0 0 14px">Pastikan wajah anda terlihat jelas dan pencahayaan cukup.</p>'
     +'<div class="av-foot"><button class="btn ghost" id="agCx" type="button">Batal</button><button class="mulai" id="agGo" type="button" aria-label="Mulai verifikasi"></button></div></div>'
     +'<div class="ag-wrap" id="agWrap" style="display:none"><div class="ag-l">'
     +'<div class="ag-cam"><video id="agV" playsinline muted autoplay></video><div class="ag-ov" id="agOv"></div></div>'
     +'<div class="ag-meta" id="agMeta"></div></div><div class="ag-r">'
-    +'<div class="ag-steps" id="agDots"><span>Posisi wajah</span><span>Gerakan</span><span>Estimasi usia</span></div>'
+    +'<div class="ag-steps" id="agDots"><span>Wajah pas di kamera</span><span>Buka mulut anda</span><span>Tutup mulut anda</span></div>'
     +'<div class="ag-msg" id="agMsg">Menyiapkan kamera…</div><div class="hint" id="agDx" style="text-align:center;word-break:break-all;margin:0 0 6px"></div>'
     +'<div class="av-foot"><button class="btn ghost" id="agX" type="button">Tutup</button><button class="btn" id="agRe" type="button" hidden>Coba lagi</button><button class="btn" id="agFb" type="button" hidden>Gunakan kamera bawaan</button><input type="file" id="agFi" accept="video/*" capture="user" hidden></div></div></div></div>';
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(m);
@@ -2301,7 +2314,7 @@ async function runAge(m,file){
     }
     if(!m.isConnected){stop();return;}
     const lab=((stream.getVideoTracks()[0]||{}).label)||'';
-    if(/obs|virtual|manycam|snap camera|xsplit|splitcam|droidcam|iriun|epoccam|vcam/i.test(lab)){fail('Kamera virtual terdeteksi. Gunakan kamera asli perangkat.');return;}
+    if(/obs|virtual|manycam|snap camera|xsplit|splitcam|droidcam|iriun|epoccam|vcam/i.test(lab)){fail('Kamera virtual terdeteksi. Gunakan kamera asli perangkat anda.');return;}
     vid.srcObject=stream;try{await vid.play();}catch(e){}
   }else{
     if(file.lastModified&&Date.now()-file.lastModified>180000){fail('Video harus direkam langsung dengan kamera, bukan dari galeri.');fb();return;}
@@ -2331,7 +2344,7 @@ async function runAge(m,file){
     if(!alive||fin)return;
     if(!m.isConnected){stop();return;}
     if(Date.now()-T0>90000){fail('Waktu habis. Coba lagi di tempat dengan pencahayaan lebih baik.');if(FM)fb();return;}
-    if(FM&&vid.ended){endN++;if((stage<2&&endN>6)||endN>60){fail('Gerakan tidak terdeteksi pada video. Rekam ulang: menghadap depan, buka mulut sebentar, lalu tutup kembali.');fb();return;}}
+    if(FM&&vid.ended){endN++;if((stage<2&&endN>6)||endN>60){fail('Gerakan tidak terdeteksi pada video. Rekam ulang: hadapkan wajah anda ke kamera, buka mulut anda, lalu tutup mulut anda.');fb();return;}}
     try{
       {const vw=vid.videoWidth||W,vh=vid.videoHeight||H,tr=W/H;let sx=0,sy=0,sw=vw,sh=vh;if(vw/vh>tr){sw=vh*tr;sx=(vw-sw)/2;}else{sh=vw/tr;sy=(vh-sh)/2;}cx.drawImage(vid,sx,sy,sw,sh,0,0,W,H);}
       const im=cx.getImageData(0,0,W,H),d=im.data;let s=0,n=0;
@@ -2346,36 +2359,36 @@ async function runAge(m,file){
       if(stage===2)qr=qr.withAgeAndGender();
       const r=await qr;errN=0;
       if(!alive||fin)return;
-      if(!r.length){good=0;say(stage===1?'Hadapkan wajah ke kamera.':'Wajah tidak terdeteksi. Posisikan wajah di dalam bingkai.');return;}
-      if(r.length>1){good=0;say('Terdeteksi lebih dari satu wajah. Pastikan hanya wajahmu yang terlihat.','bad');return;}
+      if(!r.length){good=0;say(stage===1?'Hadapkan wajah anda ke kamera.':'Wajah tidak terdeteksi. Posisikan wajah anda tepat di dalam bingkai kamera.');return;}
+      if(r.length>1){good=0;say('Terdeteksi lebih dari satu wajah. Pastikan hanya wajah anda yang terlihat.','bad');return;}
       const f=r[0],b=f.detection.box,p=f.landmarks.positions,wr=b.width/W,cxn=(b.x+b.width/2)/W,cyn=(b.y+b.height/2)/H;
-      if(wr<.24){good=0;say('Dekatkan wajah ke kamera.');return;}
-      if(wr>.75){good=0;say('Jauhkan wajah sedikit dari kamera.');return;}
-      if(Math.abs(cxn-.5)>.2||Math.abs(cyn-.5)>.22){good=0;say('Posisikan wajah di tengah bingkai.');return;}
+      if(wr<.24){good=0;say('Dekatkan wajah anda ke kamera.');return;}
+      if(wr>.75){good=0;say('Jauhkan wajah anda sedikit dari kamera.');return;}
+      if(Math.abs(cxn-.5)>.2||Math.abs(cyn-.5)>.22){good=0;say('Posisikan wajah anda di tengah bingkai.');return;}
       const mo=(p[66].y-p[62].y)/(b.height||1);
       if(stage===0){
-        say('Wajah terdeteksi. Tetap diam sejenak.','ok');good++;
+        say('Posisi wajah sudah sesuai. Tetap diam sejenak.','ok');good++;
         if(good>=6&&mo<.05){stage=1;cT=Date.now();cf={ph:0,c:0,o:0};dot(1);}
         return;
       }
       if(stage===1){
         /* liveness: mulut tertutup -> terbuka -> tertutup. Foto diam tidak dapat melewati urutan ini */
         ov.className='ag-ov good';
-        if(!FM&&Date.now()-cT>30000){fail('Gerakan tidak terdeteksi. Hadap kamera dengan jelas, lalu coba lagi.');return;}
+        if(!FM&&Date.now()-cT>30000){fail('Gerakan tidak terdeteksi. Hadapkan wajah anda ke kamera, lalu coba lagi.');return;}
         if(cf.ph===0){
-          if(mo>.06){cf.c=0;say('Tutup mulut terlebih dahulu.');return;}
-          say('Buka mulut sebentar, lalu tutup kembali.');cf.c++;if(cf.c>=3){cf.ph=1;cf.o=0;}return;
+          if(mo>.06){cf.c=0;say('Tutup mulut anda terlebih dahulu.');return;}
+          say('Buka mulut anda.');cf.c++;if(cf.c>=3){cf.ph=1;cf.o=0;}return;
         }
-        if(cf.ph===1){say('Buka mulut sebentar, lalu tutup kembali.');if(mo>.1){cf.o++;if(cf.o>=2){cf.ph=2;cf.c=0;}}return;}
-        if(cf.ph===2){say('Tutup mulut kembali.');cf.c=(mo<.05)?cf.c+1:0;if(cf.c>=2){stage=2;dot(2);}return;}
+        if(cf.ph===1){say('Buka mulut anda.');if(mo>.1){cf.o++;if(cf.o>=2){cf.ph=2;cf.c=0;dot(2);}}return;}
+        if(cf.ph===2){say('Tutup mulut anda.');cf.c=(mo<.05)?cf.c+1:0;if(cf.c>=2){stage=2;dot(3);}return;}
         return;
       }
       if(stage===2){
-        say('Memproses estimasi usia…');
+        say('Memproses verifikasi…');
         if(typeof f.age==='number')ages.push(f.age);
         if(ages.length>=7){
           const sr=[...ages].sort((a,b)=>a-b),med=sr[sr.length>>1];
-          if(med<AGE_MIN){try{localStorage.setItem(AGE_FK(),String(Date.now()));}catch(x){}fail('Usia terdeteksi di bawah batas minimum '+AGE_MIN+' tahun, sehingga fitur ini belum dapat digunakan.',true);}
+          if(med<AGE_MIN){try{localStorage.setItem(AGE_FK(),String(Date.now()));}catch(x){}fail('Maaf, umur anda belum memenuhi batas minimum '+AGE_MIN+' tahun untuk menggunakan fitur ini.',true);}
           else pass();
         }
       }
@@ -2385,7 +2398,7 @@ async function runAge(m,file){
       if(alive&&!fin)TO=setTimeout(tick,90);
     }
   };
-  say('Mencari wajah…');tick();
+  say('Mencari wajah anda…');tick();
 }
 /* izin kamera + verifikasi umur wajib sebelum membuka Studio Game */
 window.nxStudioGate=async function(){
