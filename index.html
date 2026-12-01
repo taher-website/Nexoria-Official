@@ -812,8 +812,34 @@ async function devDelete(cm){
   try{await authReady();await d.ref('nexoria/studio').update({['code/'+cm]:null,['pub/'+cm]:null});status('Game dihapus','ok');}
   catch(e){status('Gagal hapus: server menolak (aturan database belum mengizinkan developer)','err');}
 }
+function markPlayed(){
+  try{const k=USER.toLowerCase(),f='nx_played_'+k;if(localStorage.getItem(f))return;const d=getDB();if(!d)return;
+    localStorage.setItem(f,'1');const U={};U['nexoria/users/'+k+'/played']=1;U['nexoria/newbies/'+k]=null;
+    d.ref().update(U).catch(()=>{try{localStorage.removeItem(f);}catch(e){}});}catch(e){}
+}
+/* pembersihan akun baru yang tidak aktif: dibuat >1 jam lalu, belum verifikasi umur, belum main game. Jalan otomatis saat admin membuka portal */
+async function janitor(force){
+  const d=getDB();if(!d)return 0;
+  try{
+    const last=+localStorage.getItem('nx_jan')||0;if(!force&&Date.now()-last<600000)return 0;
+    const au=await authReady();if(!au)return 0;
+    if((await d.ref('nexoria/admins/'+au.uid).once('value')).val()!==true)return 0;
+    localStorage.setItem('nx_jan',String(Date.now()));
+    const v=(await d.ref('nexoria/newbies').once('value')).val()||{},now=Date.now()+srvOff,SAFE=/^(nexo_offi01|taherjs|her|admin_2|developer|fais_aja023|fais_aja922)$/;let n=0;
+    for(const k of Object.keys(v)){
+      if(now-(+v[k]||0)<3600000)continue;
+      const U={};U['nexoria/newbies/'+k]=null;
+      const [a,p,nm]=await Promise.all([d.ref('nexoria/users/'+k+'/age').once('value'),d.ref('nexoria/users/'+k+'/played').once('value'),d.ref('nexoria/users/'+k+'/name').once('value')]);
+      if(!SAFE.test(k)&&nm.exists()&&!a.exists()&&!p.exists()){
+        U['nexoria/users/'+k]=null;U['nexoria/secrets/'+k+'/pw']=null;U['nexoria/board/'+k]=null;U['nexoria/presence/'+k]=null;U['nexoria/sessions/'+k]=null;n++;
+      }
+      await d.ref().update(U);
+    }
+    return n;
+  }catch(e){return 0;}
+}
 function launch(id){
-  const g=GAMES.find(x=>x.id===id);if(!g||!USER)return;if(g.cm){stPlay(g);return;}
+  const g=GAMES.find(x=>x.id===id);if(!g||!USER)return;markPlayed();if(g.cm){stPlay(g);return;}
   try{localStorage.setItem(LS_RECENT,id);}catch(e){}
   bumpPlays(id);
   const url=g.file+'?u='+encodeURIComponent(USER),d=getDB();
@@ -832,7 +858,7 @@ function showApp(){
   $('splash').hidden=true;$('app').hidden=false;
   if(navigator.onLine===false)GLOADED=true;
   setTimeout(()=>{if(!GLOADED){GLOADED=true;try{renderGames($('search').value);}catch(e){}}},10000);
-  setUserUI();renderGames($('search').value);paintCache();whenDB(()=>{if(nameGuard())return;trackMe();watchWarn();watchBan();watchCoins();watchHero();watchFriends();watchSocial();watchPhoto();watchAge();});
+  setUserUI();renderGames($('search').value);paintCache();whenDB(()=>{if(nameGuard())return;trackMe();janitor();watchWarn();watchBan();watchCoins();watchHero();watchFriends();watchSocial();watchPhoto();watchAge();});
   setTimeout(()=>{if(!COINLOADED&&$('coinV').querySelector('.spin'))$('coinV').textContent='—';},15000);
   let rec='curitelur';try{rec=localStorage.getItem(LS_RECENT)||'curitelur';}catch(e){}
   const g=GAMES.find(x=>x.id===rec)||GAMES[1];
@@ -1375,6 +1401,7 @@ async function doLogin(o){try{nxImgWarm();}catch(e){}
       step='buat-akun';
       await withTimeout(ref.set(nu),10000);
       regMark();
+      try{d.ref('nexoria/newbies/'+key).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});}catch(e){}
       step='simpan-password';
       if(pw0)await withTimeout(d.ref('nexoria/secrets/'+key+'/pw').set(proof),10000);
     }
@@ -2267,17 +2294,16 @@ function openAge(){
   closeMdl();
   const m=document.createElement('div');m.className='mdl';m.id='ageM';
   m.innerHTML='<div class="mdl-card"><h3>Verifikasi Umur</h3>'
-    +'<div id="agCs"><p style="font-size:13.5px;line-height:1.6;margin:0 0 8px">Untuk memastikan anda bukan robot, kami perlu memverifikasi umur anda. Proses berjalan langsung di perangkat anda. Gambar tidak direkam, tidak dikirim, dan tidak disimpan.</p><p class="hint" style="margin:0 0 14px">Pastikan wajah anda terlihat jelas dan pencahayaan cukup.</p>'
-    +'<div class="av-foot"><button class="btn ghost" id="agCx" type="button">Batal</button><button class="mulai" id="agGo" type="button" aria-label="Mulai verifikasi"></button></div></div>'
-    +'<div class="ag-wrap" id="agWrap" style="display:none"><div class="ag-l">'
+    +'<div class="ag-wrap" id="agWrap"><div class="ag-l">'
     +'<div class="ag-cam"><video id="agV" playsinline muted autoplay></video><div class="ag-ov" id="agOv"></div></div>'
     +'<div class="ag-meta" id="agMeta"></div></div><div class="ag-r">'
+    +'<p class="hint" style="margin:10px 0 12px;line-height:1.5">Untuk memastikan anda bukan robot, kami perlu memverifikasi umur anda. Proses berjalan di perangkat anda; gambar tidak direkam, tidak dikirim, dan tidak disimpan.</p>'
     +'<div class="ag-steps" id="agDots"><span>Wajah pas di kamera</span><span>Buka mulut anda</span><span>Tutup mulut anda</span></div>'
     +'<div class="ag-msg" id="agMsg">Menyiapkan kamera…</div><div class="hint" id="agDx" style="text-align:center;word-break:break-all;margin:0 0 6px"></div>'
     +'<div class="av-foot"><button class="btn ghost" id="agX" type="button">Tutup</button><button class="btn" id="agRe" type="button" hidden>Coba lagi</button><button class="btn" id="agFb" type="button" hidden>Gunakan kamera bawaan</button><input type="file" id="agFi" accept="video/*" capture="user" hidden></div></div></div></div>';
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(m);
-  m.querySelector('#agX').onclick=()=>closeMdl();m.querySelector('#agCx').onclick=()=>closeMdl();
-  m.querySelector('#agGo').onclick=()=>{m.querySelector('#agCs').remove();m.querySelector('#agWrap').style.display='';runAge(m);};
+  m.querySelector('#agX').onclick=()=>closeMdl();
+  runAge(m);
 }
 async function runAge(m,file){
   const q=s=>m.querySelector(s),vid=q('#agV'),ov=q('#agOv'),msg=q('#agMsg'),meta=q('#agMeta'),re=q('#agRe'),dots=q('#agDots');
@@ -2336,7 +2362,7 @@ async function runAge(m,file){
     try{localStorage.setItem(AGE_LK(),'1');localStorage.removeItem(AGE_FK());}catch(e){}
     ageUI();dot(3);say('Verifikasi berhasil.','ok');
     const d=getDB();
-    if(d){try{await d.ref('nexoria/users/'+USER.toLowerCase()+'/age').set({ok:1,ts:firebase.database.ServerValue.TIMESTAMP,v:1});}
+    if(d){try{await d.ref('nexoria/users/'+USER.toLowerCase()+'/age').set({ok:1,ts:firebase.database.ServerValue.TIMESTAMP,v:1});d.ref('nexoria/newbies/'+USER.toLowerCase()).remove().catch(()=>{});}
       catch(e){status('Terverifikasi di perangkat ini. Server belum mengizinkan penyimpanan status usia.','err');}}
     setTimeout(()=>{if(m.isConnected)closeMdl();},900);
   };
