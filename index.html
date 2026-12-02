@@ -10,6 +10,7 @@
 -->
 <html lang="id">
 <head>
+<script>(function(){try{var de=document.documentElement,f=de.requestFullscreen||de.webkitRequestFullscreen;if(f&&!document.fullscreenElement&&!document.webkitFullscreenElement){var p=f.call(de,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){});}}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nexoria By TaherJs</title>
@@ -408,7 +409,9 @@ body::after{content:"";position:fixed;left:-9px;top:-9px;width:1px;height:1px;ba
 <body>
 
 <div id="boot" role="status" aria-live="polite"><div class="bh bt-orb" aria-hidden="true"></div><div class="bt-logo">NEXORIA</div><div class="bt-bar"><i id="btBar"></i></div><div class="bt-tx" id="btTx">Menyiapkan…</div></div>
-<script>document.body.classList.add('booting');setTimeout(function(){var b=document.getElementById('boot');if(b&&!window.__bootDone){try{window.__nxStarsGo&&window.__nxStarsGo();}catch(e){}document.body.classList.remove('booting');b.classList.add('off');setTimeout(function(){try{b.remove();}catch(e){}},700);}},25000);</script>
+<script>(function(){var seen=false;try{seen=sessionStorage.getItem('nx_booted')==='1';}catch(e){}
+if(seen){window.__bootDone=1;var b0=document.getElementById('boot');if(b0&&b0.parentNode)b0.parentNode.removeChild(b0);return;}
+document.body.classList.add('booting');setTimeout(function(){var b=document.getElementById('boot');if(b&&!window.__bootDone){try{window.__nxStarsGo&&window.__nxStarsGo();}catch(e){}document.body.classList.remove('booting');try{sessionStorage.setItem('nx_booted','1');}catch(e){}b.classList.add('off');setTimeout(function(){try{b.remove();}catch(e){}},700);}},25000);})();</script>
 <canvas id="stars" aria-hidden="true"></canvas>
 <audio id="bgm" src="music.mp3" loop preload="auto"></audio>
 <button id="sndBtn" type="button" aria-label="Suara musik" title="Musik" style="position:fixed;right:12px;bottom:12px;z-index:90;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0f0c1ecc;color:var(--ink);font-size:20px;cursor:pointer;backdrop-filter:blur(6px)">🔊</button>
@@ -724,7 +727,7 @@ function drawStars(){
   frame(performance.now());
   if(!still)document.addEventListener('visibilitychange',()=>{if(!document.hidden){cancelAnimationFrame(galaxyRAF);galaxyRAF=requestAnimationFrame(frame);}});
 }
-let rT=0,STARS_ON=false;window.__nxStarsGo=()=>{if(STARS_ON)return;STARS_ON=true;drawStars();};addEventListener('resize',()=>{clearTimeout(rT);if(STARS_ON)rT=setTimeout(drawStars,200);});
+let rT=0,STARS_ON=false;window.__nxStarsGo=()=>{if(STARS_ON)return;STARS_ON=true;drawStars();};if(window.__bootDone)window.__nxStarsGo();addEventListener('resize',()=>{clearTimeout(rT);if(STARS_ON)rT=setTimeout(drawStars,200);});
 
 /* ---------- ilustrasi bawaan ---------- */
 function artSVG(g){
@@ -839,7 +842,7 @@ async function janitor(force){
   }catch(e){return 0;}
 }
 function launch(id){
-  const g=GAMES.find(x=>x.id===id);if(!g||!USER)return;markPlayed();if(g.cm){stPlay(g);return;}
+  const g=GAMES.find(x=>x.id===id);if(!g||!USER)return;markPlayed();try{sessionStorage.setItem('nx_booted','1');}catch(e){}if(g.cm){stPlay(g);return;}
   try{localStorage.setItem(LS_RECENT,id);}catch(e){}
   bumpPlays(id);
   const url=g.file+'?u='+encodeURIComponent(USER),d=getDB();
@@ -2286,6 +2289,10 @@ function loadFace(){
   return FAPI;
 }
 const earOf=(p,a)=>{const d=(i,j)=>Math.hypot(p[a+i].x-p[a+j].x,p[a+i].y-p[a+j].y);return (d(1,5)+d(2,4))/(2*d(0,3)+1e-6);};
+/* layar dipotret otomatis selama verifikasi (hanya bila sedang lanskap), dilepas lagi setelah selesai */
+const PORT={on:false};
+function lockPortrait(){try{const o=screen.orientation;if(!o||!o.lock||!/landscape/.test(o.type||''))return;PORT.on=true;o.lock('portrait').catch(()=>{});}catch(e){}}
+function unlockPortrait(){try{if(!PORT.on)return;PORT.on=false;screen.orientation.unlock();}catch(e){}}
 function openAge(){
   if(!USER)return;
   if(AGE.ok){status('Umur anda sudah terverifikasi','ok');return;}
@@ -2299,58 +2306,29 @@ function openAge(){
     +'<div class="ag-meta" id="agMeta"></div></div><div class="ag-r">'
     +'<p class="hint" style="margin:10px 0 12px;line-height:1.5">Untuk memastikan anda bukan robot, kami perlu memverifikasi umur anda. Proses berjalan di perangkat anda; gambar tidak direkam, tidak dikirim, dan tidak disimpan.</p>'
     +'<div class="ag-steps" id="agDots"><span>Wajah pas di kamera</span><span>Buka mulut anda</span><span>Tutup mulut anda</span></div>'
-    +'<div class="ag-msg" id="agMsg">Menyiapkan kamera…</div><div class="hint" id="agDx" style="text-align:center;word-break:break-all;margin:0 0 6px"></div>'
-    +'<div class="av-foot"><button class="btn ghost" id="agX" type="button">Tutup</button><button class="btn" id="agRe" type="button" hidden>Coba lagi</button><button class="btn" id="agFb" type="button" hidden>Gunakan kamera bawaan</button><input type="file" id="agFi" accept="video/*" capture="user" hidden></div></div></div></div>';
+    +'<div class="ag-msg" id="agMsg">Menyiapkan kamera…</div>'
+    +'<div class="av-foot"><button class="btn ghost" id="agX" type="button">Tutup</button><button class="btn" id="agRe" type="button" hidden>Coba lagi</button></div></div></div></div>';
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(m);
   m.querySelector('#agX').onclick=()=>closeMdl();
   runAge(m);
 }
-async function runAge(m,file){
+async function runAge(m){
   const q=s=>m.querySelector(s),vid=q('#agV'),ov=q('#agOv'),msg=q('#agMsg'),meta=q('#agMeta'),re=q('#agRe'),dots=q('#agDots');
-  let FM=!!file,endN=0,stream=null,alive=true,fin=false,TO=0;
-  const stop=()=>{alive=false;clearTimeout(TO);try{vid.pause();}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;};
+  let stream=null,alive=true,fin=false,TO=0;
+  const stop=()=>{alive=false;clearTimeout(TO);unlockPortrait();try{vid.pause();}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;};
   const say=(t,k)=>{msg.textContent=t;msg.style.color=k==='ok'?'var(--ok)':k==='bad'?'var(--bad)':'';ov.className='ag-ov'+(k==='ok'?' good':k==='bad'?' bad':'');};
   const dot=n=>{[...dots.children].forEach((x,i)=>x.classList.toggle('on',i<n));};
   const fail=(t,noRetry)=>{fin=true;stop();say(t,'bad');re.hidden=!!noRetry;};
   re.onclick=()=>{m.remove();openAge();};
-  /* detail teknis + jalur cadangan (rekam lewat aplikasi kamera perangkat) */
-  const dx=async c=>{try{let ps='n/a';try{if(navigator.permissions&&navigator.permissions.query){ps=(await navigator.permissions.query({name:'camera'})).state;}}catch(e){}
-    q('#agDx').textContent='Detail teknis: '+c+' · '+location.protocol+' · aman:'+(window.isSecureContext?'ya':'tidak')+' · '+(/; wv\)/.test(navigator.userAgent||'')?'WebView':'Browser')+' · izin:'+ps;}catch(e){}};
-  const fb=()=>{const bt=q('#agFb'),fi=q('#agFi');bt.hidden=false;bt.onclick=()=>fi.click();
-    fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;fi.value='';bt.hidden=true;re.hidden=true;q('#agDx').textContent='';runAge(m,f);};};
-  if(!FM){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('Kamera langsung tidak tersedia di perangkat atau halaman ini. Gunakan kamera bawaan perangkat.');dx('mediaDevices tidak tersedia');fb();return;}
-    say('Meminta izin kamera…');
-    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});}
-    catch(e1){
-      const c1=(e1&&e1.name)||'';
-      if(c1==='OverconstrainedError'||c1==='NotFoundError'||c1==='ConstraintNotSatisfiedError'){
-        try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch(e2){e1=e2;}
-      }
-      if(!stream){
-        const c=(e1&&e1.name)||'Error',MSG={
-          NotAllowedError:'Izin kamera ditolak. Aktifkan izin kamera untuk aplikasi atau situs ini, lalu coba lagi.',
-          PermissionDeniedError:'Izin kamera ditolak. Aktifkan izin kamera, lalu coba lagi.',
-          NotFoundError:'Kamera tidak ditemukan pada perangkat ini.',
-          NotReadableError:'Kamera sedang digunakan aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.',
-          AbortError:'Kamera gagal dimulai. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.',
-          SecurityError:'Kamera diblokir karena halaman tidak aman. Buka melalui HTTPS.'};
-        fail((MSG[c]||'Kamera tidak dapat dibuka.')+' Alternatifnya, gunakan kamera bawaan perangkat.');dx(c+(e1&&e1.message?' ('+String(e1.message).slice(0,60)+')':''));fb();return;
-      }
-    }
-    if(!m.isConnected){stop();return;}
-    const lab=((stream.getVideoTracks()[0]||{}).label)||'';
-    if(/obs|virtual|manycam|snap camera|xsplit|splitcam|droidcam|iriun|epoccam|vcam/i.test(lab)){fail('Kamera virtual terdeteksi. Gunakan kamera asli perangkat anda.');return;}
-    vid.srcObject=stream;try{await vid.play();}catch(e){}
-  }else{
-    if(file.lastModified&&Date.now()-file.lastModified>180000){fail('Video harus direkam langsung dengan kamera, bukan dari galeri.');fb();return;}
-    say('Membaca video…');
-    vid.srcObject=null;vid.muted=true;vid.playsInline=true;vid.src=URL.createObjectURL(file);
-    try{await new Promise((ok,no)=>{vid.onloadedmetadata=ok;vid.onerror=()=>no(new Error('x'));setTimeout(()=>no(new Error('t')),10000);});}
-    catch(e){fail('Video tidak dapat dibaca. Rekam ulang, lalu coba lagi.');fb();return;}
-    if(!(vid.duration>=2&&vid.duration<=40)){fail('Durasi video harus 3 sampai 30 detik. Rekam ulang.');fb();return;}
-    try{await vid.play();}catch(e){}
-  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('Kamera tidak tersedia. Buka lewat HTTPS dengan browser terbaru.',true);return;}
+  say('Meminta izin kamera…');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});}
+  catch(e){fail('Izin kamera ditolak. Aktifkan izin kamera di pengaturan aplikasi atau browser, lalu coba lagi. ('+((e&&e.name)||'error')+')');return;}
+  if(!m.isConnected){stop();return;}
+  const lab=((stream.getVideoTracks()[0]||{}).label)||'';
+  if(/obs|virtual|manycam|snap camera|xsplit|splitcam|droidcam|iriun|epoccam|vcam/i.test(lab)){fail('Kamera virtual terdeteksi. Gunakan kamera asli perangkat anda.');return;}
+  vid.srcObject=stream;try{await vid.play();}catch(e){}
+  lockPortrait();
   say('Memuat modul deteksi wajah…');
   let fa;try{fa=await loadFace();}catch(e){fail('Modul deteksi wajah gagal dimuat. Periksa koneksi internet, lalu coba lagi.');return;}
   if(!m.isConnected){stop();return;}
@@ -2358,7 +2336,7 @@ async function runAge(m,file){
   const cx=cv.getContext('2d',{willReadFrequently:true}),opt=new fa.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.5});
   let stage=0,good=0,cT=0,cf={ph:0,c:0,o:0},ages=[],errN=0;const T0=Date.now();
   const pass=async()=>{
-    fin=true;stop();AGE.ok=true;try{if(FM)localStorage.setItem('nx_age_file','1');}catch(e){}
+    fin=true;stop();AGE.ok=true;
     try{localStorage.setItem(AGE_LK(),'1');localStorage.removeItem(AGE_FK());}catch(e){}
     ageUI();dot(3);say('Verifikasi berhasil.','ok');
     const d=getDB();
@@ -2369,8 +2347,7 @@ async function runAge(m,file){
   const tick=async()=>{
     if(!alive||fin)return;
     if(!m.isConnected){stop();return;}
-    if(Date.now()-T0>90000){fail('Waktu habis. Coba lagi di tempat dengan pencahayaan lebih baik.');if(FM)fb();return;}
-    if(FM&&vid.ended){endN++;if((stage<2&&endN>6)||endN>60){fail('Gerakan tidak terdeteksi pada video. Rekam ulang: hadapkan wajah anda ke kamera, buka mulut anda, lalu tutup mulut anda.');fb();return;}}
+    if(Date.now()-T0>90000){fail('Waktu habis. Coba lagi di tempat dengan pencahayaan lebih baik.');return;}
     try{
       {const vw=vid.videoWidth||W,vh=vid.videoHeight||H,tr=W/H;let sx=0,sy=0,sw=vw,sh=vh;if(vw/vh>tr){sw=vh*tr;sx=(vw-sw)/2;}else{sh=vw/tr;sy=(vh-sh)/2;}cx.drawImage(vid,sx,sy,sw,sh,0,0,W,H);}
       const im=cx.getImageData(0,0,W,H),d=im.data;let s=0,n=0;
@@ -2394,13 +2371,13 @@ async function runAge(m,file){
       const mo=(p[66].y-p[62].y)/(b.height||1);
       if(stage===0){
         say('Posisi wajah sudah sesuai. Tetap diam sejenak.','ok');good++;
-        if(good>=6&&mo<.05){stage=1;cT=Date.now();cf={ph:0,c:0,o:0};dot(1);}
+        if(good>=6&&mo<.05){stage=1;cT=Date.now();cf={ph:1,c:0,o:0};dot(1);}
         return;
       }
       if(stage===1){
         /* liveness: mulut tertutup -> terbuka -> tertutup. Foto diam tidak dapat melewati urutan ini */
         ov.className='ag-ov good';
-        if(!FM&&Date.now()-cT>30000){fail('Gerakan tidak terdeteksi. Hadapkan wajah anda ke kamera, lalu coba lagi.');return;}
+        if(Date.now()-cT>30000){fail('Gerakan tidak terdeteksi. Hadapkan wajah anda ke kamera, lalu coba lagi.');return;}
         if(cf.ph===0){
           if(mo>.06){cf.c=0;say('Tutup mulut anda terlebih dahulu.');return;}
           say('Buka mulut anda.');cf.c++;if(cf.c>=3){cf.ph=1;cf.o=0;}return;
@@ -2429,11 +2406,10 @@ async function runAge(m,file){
 /* izin kamera + verifikasi umur wajib sebelum membuka Studio Game */
 window.nxStudioGate=async function(){
   if(!AGE.ok){status('Verifikasi umur dulu untuk membuat game di Studio','err');openAge();return false;}
-  const viaFile=()=>{try{return localStorage.getItem('nx_age_file')==='1';}catch(e){return false;}};
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(viaFile())return true;status('Perangkat/halaman ini tidak mendukung kamera (butuh HTTPS)','err');return false;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('Perangkat/halaman ini tidak mendukung kamera (butuh HTTPS)','err');return false;}
   try{const p=navigator.permissions&&navigator.permissions.query?await navigator.permissions.query({name:'camera'}):null;if(p&&p.state==='granted')return true;}catch(e){}
   try{const s=await navigator.mediaDevices.getUserMedia({video:true,audio:false});s.getTracks().forEach(t=>t.stop());return true;}
-  catch(e){if(viaFile())return true;status('Izin kamera diperlukan untuk Studio Game ('+((e&&e.name)||'error')+'). Aktifkan izin kamera lalu buka ulang aplikasi.','err');return false;}
+  catch(e){status('Izin kamera diperlukan untuk Studio Game ('+((e&&e.name)||'error')+'). Aktifkan izin kamera lalu buka ulang aplikasi.','err');return false;}
 };
 
 /* ================= 🛡️ BATAS BUAT AKUN: 1× per 24 jam per perangkat (IP bersama maks 3) ================= */
@@ -2503,7 +2479,7 @@ function cmFilter(t){
   };
   function finish(){
     if(done)return;done=true;
-    bar.style.width='100%';tx.textContent='Siap!';
+    bar.style.width='100%';tx.textContent='Siap!';try{sessionStorage.setItem('nx_booted','1');}catch(e){}
     setTimeout(()=>{el.classList.add('off');window.__bootDone=1;setTimeout(()=>{try{el.remove();}catch(e){}},700);},250);
   }
   function settle(){
@@ -2586,7 +2562,7 @@ function cmFilter(t){
   /* 3) setiap sentuhan/klik/tombol = izin dari browser, jadi dipakai untuk masuk fullscreen */
   ['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,enter,true));
   /* 4) kembali ke tab/aplikasi, keyboard HP muncul/hilang, rotasi layar */
-  ['visibilitychange','focus','pageshow','resize','orientationchange'].forEach(ev=>window.addEventListener(ev,enter));
+  ['visibilitychange','focus','pageshow','resize','orientationchange','DOMContentLoaded','load'].forEach(ev=>window.addEventListener(ev,enter));
   document.addEventListener('visibilitychange',enter);
   /* 5) tombol back tidak keluar dari halaman: ditahan lalu fullscreen lagi */
   try{
