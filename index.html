@@ -2322,8 +2322,22 @@ async function runAge(m){
   re.onclick=()=>{m.remove();openAge();};
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('Kamera tidak tersedia. Buka lewat HTTPS dengan browser terbaru.',true);return;}
   say('Meminta izin kamera…');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});}
-  catch(e){fail('Izin kamera ditolak. Aktifkan izin kamera di pengaturan aplikasi atau browser, lalu coba lagi. ('+((e&&e.name)||'error')+')');return;}
+  try{
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    }catch(e1){
+      if(e1&&(e1.name==='OverconstrainedError'||e1.name==='NotFoundError'))stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+      else throw e1;
+    }
+  }catch(e){
+    const n=(e&&e.name)||'error';
+    const t=n==='NotAllowedError'?'Izin kamera ditolak. Aktifkan izin kamera di pengaturan aplikasi atau browser, lalu coba lagi.'
+      :n==='NotReadableError'?'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.'
+      :n==='NotFoundError'?'Kamera tidak ditemukan di perangkat ini.'
+      :n==='SecurityError'?'Halaman harus dibuka lewat HTTPS.'
+      :'Kamera gagal dibuka.';
+    fail(t+' ('+n+')');return;
+  }
   if(!m.isConnected){stop();return;}
   const lab=((stream.getVideoTracks()[0]||{}).label)||'';
   if(/obs|virtual|manycam|snap camera|xsplit|splitcam|droidcam|iriun|epoccam|vcam/i.test(lab)){fail('Kamera virtual terdeteksi. Gunakan kamera asli perangkat anda.');return;}
