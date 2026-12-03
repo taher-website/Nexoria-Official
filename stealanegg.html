@@ -167,7 +167,7 @@ body.hudEdit #acts .act,body.hudEdit #bTread,body.hudEdit #bSteal,body.hudEdit #
 .gb{display:flex;align-items:center;justify-content:center;gap:5px;border:3px solid var(--ol);color:#fff;font-family:inherit;font-weight:900;letter-spacing:.4px;text-shadow:-1.5px 0 var(--ol),1.5px 0 var(--ol),0 -1.5px var(--ol),0 1.5px var(--ol);box-shadow:inset 0 2px 0 #ffffff99,inset 0 -3px 0 #00000040,0 3px 0 #0b1020b0}
 .gb:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffffff66,inset 0 -2px 0 #00000040,0 1px 0 #0b1020b0}
 .gbBlue{background:linear-gradient(#58b4ff 0 48%,#1f6fe0 48%)}
-#home.gb{width:auto;padding:0 10px 0 7px;border-radius:14px;font-size:clamp(11px,3.3vh,15px);border:3px solid var(--ol);background:linear-gradient(#58b4ff 0 48%,#1f6fe0 48%);color:#fff}
+#home.gb{width:auto;padding:0 10px 0 7px;border-radius:14px;font-size:clamp(11px,3.3vh,15px);border:3px solid var(--ol);background:linear-gradient(#ff6a5a 0 48%,#d01818 48%);color:#fff}
 #home svg{flex:none}
 #region{left:calc(max(8px,env(safe-area-inset-left)) + clamp(86px,23vh,104px))}
 .gbJump{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + clamp(172px,47vh,214px));bottom:clamp(34px,10vh,54px);width:clamp(62px,19vh,82px);aspect-ratio:1;border-radius:50%;border:4px solid var(--ol);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;color:#fff;font:900 clamp(8px,2.2vh,11px) inherit;font-family:inherit;letter-spacing:.3px;text-shadow:-1px 0 var(--ol),1px 0 var(--ol),0 -1px var(--ol),0 1px var(--ol);background:radial-gradient(circle at 34% 24%,#9af58f 0 14%,#35b04a 15% 58%,#1c7d34 59%);box-shadow:inset 0 3px 0 #ffffff88,inset 0 -5px 0 #00000045,0 4px 0 #0b1020b0}
@@ -200,7 +200,7 @@ input,textarea,select,.modal input,.modal textarea,.modal select{-webkit-user-se
 <div id="genjV"><div id="genjTxt" style="font-size:clamp(13px,3.6vh,18px)">🧿 GENJUTSU · terjebak di dunia iblis…</div></div>
 <div id="evTop"></div><div id="evCorner"></div><div id="bmBox"></div>
 <div id="hud">
-  <button id="home" class="gb gbBlue" aria-label="Kembali ke NEXORIA"><svg viewBox="0 0 32 32" width="22" height="22"><path d="M16 3 3 15h4v13h7v-8h4v8h7V15h4z" fill="#fff" stroke="#0b1020" stroke-width="2.4" stroke-linejoin="round"/></svg><span>INDEX</span></button>
+  <button id="home" class="gb gbRed" aria-label="Keluar ke NEXORIA"><svg viewBox="0 0 32 32" width="22" height="22"><path d="M12 4H5v24h7" fill="#c62020" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M13 16h14m-5-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>KELUAR</span></button>
   <button id="bJump" class="gbJump" aria-label="Lompat"><svg viewBox="0 0 32 32" width="34" height="34"><path d="M16 3 4 16h7v11h10V16h7z" fill="#fff" stroke="#0b1020" stroke-width="2.4" stroke-linejoin="round"/></svg><span>LOMPAT</span></button>
   <div id="region">🏠 Zona Aman</div>
   <div id="clock">☀️ 4:00</div>
@@ -561,7 +561,7 @@ const SP=[
  SP.forEach((L,r)=>{
   const hw=r===SP.length-1,mn=Math.min.apply(null,L.map(q=>q.t));
   L.forEach((q,i)=>{
-   if(!hw&&r>0)q.t-=mn;
+   if(!hw&&r>0)q.t=q.t-mn+r;   /* biome ke-r mulai dari tingkat ke-r (Laut: Tidak Biasa, Salju: Langka, dst) */
    const v=hw?HWINC[i]:(INC[r]||[])[i];
    if(v!=null){q.lo=v*2;q.hi=v*2;}
   });
@@ -3888,7 +3888,7 @@ function localGuard(N,dt,t){
   /* telur mutasi Besar/TITAN/Monster: induk lari ×2 lebih kuat, kecepatan efektif player berkurang 1%-10% makin jauh wilayahnya */
   const isMutG=N.mut>0,regPen=isMutG?(1-(.01+(N.reg/(REG.length-1))*.09)):1;
   const effSpd=pl.speedStat*regPen;
-  const req=guardReq(N),ok=effSpd>=req,gfac=!ok?1.3:((N.reg===0&&effSpd<req*10)?1.12:R.gf),gs=pw(effSpd)*laneMult()*gfac*(isMutG?2:1);   /* jalur ×N → induk ikut ×N (Admin Abuse tidak lagi melipatkan kecepatan induk) */
+  const req=guardReq(N),gs=pw(req)*1.2*(isMutG?2:1);   /* induk berlari 1,2× kecepatan lari rekomendasi wilayah/tingkat telurnya */   /* jalur ×N → induk ikut ×N (Admin Abuse tidak lagi melipatkan kecepatan induk) */
   c.runT=0;c.bow=lerp(c.bow,0,Math.min(1,dt*8));
   const csp=gs*(N.fast?1.7:1);   /* kecepatan membawa telur pulang & kembali ke sarang = kecepatan mengejar */
   let tgt=null,sp=0;
@@ -4310,7 +4310,7 @@ $('setX').addEventListener('click',()=>toggleModal('setM'));
 $('bPets').addEventListener('click',()=>toggleModal('petsM'));
 $('bSet').addEventListener('click',()=>toggleModal('setM'));
 /* ---- Custom HUD: geser & ubah ukuran semua UI (joystick, tombol, hotbar, dll) ---- */
-const HUD_ITEMS=[['joy','Joystick'],['acts','Tombol Menu'],['bTread','Naik/Turun'],['bSteal','Mencuri'],['bDrop','Jatuh'],['book','Index'],['bAdmin','Admin'],['bSet','Pengaturan'],['bPets','Pet'],['home','Home'],['region','Wilayah'],['clock','Jam'],['cloud','Awan'],['plist','Daftar Pemain'],['bar','Hotbar'],['stats','Status']];
+const HUD_ITEMS=[['joy','Joystick'],['acts','Tombol Menu'],['bTread','Naik/Turun'],['bSteal','Mencuri'],['bDrop','Jatuh'],['book','Index'],['bAdmin','Admin'],['bSet','Pengaturan'],['bPets','Pet'],['home','Keluar'],['bJump','Lompat'],['region','Wilayah'],['clock','Jam'],['cloud','Awan'],['plist','Daftar Pemain'],['bar','Hotbar'],['stats','Status']];
 let hudEdit=false,hudSel=null,hudDrag=null;
 const hudEl=id=>document.getElementById(id);
 const hudC=id=>hudCfg[id]||(hudCfg[id]={x:0,y:0,s:1});
